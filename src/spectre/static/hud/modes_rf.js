@@ -2,7 +2,7 @@
   window.SpectreRenderers = window.SpectreRenderers || {};
 
   function drawGrid(ctx, w, h) {
-    ctx.strokeStyle = "#1d232d";
+    ctx.strokeStyle = "#222734";
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 48) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();

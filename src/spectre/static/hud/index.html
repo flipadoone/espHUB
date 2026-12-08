@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spectre HUD — HY300</title>
+  <title>Spectre HUD — ESP32 RF Lab</title>
   <link rel="stylesheet" href="./hud.css" />
 </head>
 <body>
-  <canvas id="hud-canvas"></canvas>
-
   <header class="hud-bar hud-top">
-    <div class="pill accent-green">SPECTRE HUD // <span id="mode-badge">[01] SONAR WALLHACK (CSI)</span></div>
+    <div class="hud-nav" role="group" aria-label="Seleção de Modo">
+      <span class="brand-tag">SPECTRE HUD</span>
+      <button type="button" class="nav-btn active" data-mode="01">[01] RADAR RF / EVIL TWIN</button>
+      <button type="button" class="nav-btn" data-mode="02">[02] HONEYPOT LAB</button>
+    </div>
     <div class="hud-stats">
       <span class="pill" id="source-badge">SRC: SIMULATOR</span>
       <span class="pill accent-purple" id="rssi-badge">RSSI: -- dBm</span>
@@ -19,22 +21,18 @@
     </div>
   </header>
 
-  <section id="radial-overlay" class="radial-overlay" aria-hidden="true">
-    <div class="radial-frame">
-      <svg id="radial-svg" viewBox="-220 -220 440 440" role="menu"></svg>
-      <div class="radial-center">
-        <span id="radial-code" class="radial-code">01</span>
-        <span id="radial-label" class="radial-label">Sonar Wallhack</span>
-      </div>
-    </div>
-  </section>
+  <main id="hud-stage" class="hud-stage">
+    <canvas id="hud-canvas"></canvas>
+  </main>
 
   <footer class="hud-bar hud-bottom">
     <span id="status-line">WS: CONECTANDO...</span>
-    <span class="hint">[TAB / L1] Menu Radial &nbsp;|&nbsp; [1-5 / Analogico + X] Modo &nbsp;|&nbsp; [P] Pausa</span>
+    <div class="hud-actions">
+      <button type="button" class="action-btn" id="btn-pause">[P] PAUSAR</button>
+      <button type="button" class="action-btn purple" id="btn-reset">[R] RESETAR</button>
+    </div>
   </footer>
 
-  <script src="./radial.js"></script>
   <script src="./input.js"></script>
   <script src="./modes_rf.js"></script>
   <script src="./modes_lab.js"></script>
