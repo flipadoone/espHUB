@@ -106,6 +106,7 @@ def parse_serial_telemetry(raw_line: str, fallback_mode: ModeId = "01") -> Telem
     ch = int(data.get("channel", 1))
     nets = _normalize_networks(list(data.get("networks", [])))
     probes = _normalize_probes(list(data.get("probes", [])))
+    devices = list(data.get("devices", []))
 
     amps = [round(max(0.05, min(1.0, pert * (0.65 + 0.35 * math.sin(i * 0.8 + ch)))), 3) for i in range(8)]
     wave = [round(math.sin(i * 0.55) * max(0.15, pert), 3) for i in range(16)]
@@ -113,7 +114,7 @@ def parse_serial_telemetry(raw_line: str, fallback_mode: ModeId = "01") -> Telem
         "noise_floor": noise_floor, "perturbation": pert, "channel": ch,
         "csi_amp": amps, "phase_delta": round((rssi + 95) / 30.0, 3),
         "motion": round(pert, 3), "zone": "MOVIMENTO" if pert > 0.35 else "ESTAVEL",
-        "networks": nets, "probes": probes,
+        "networks": nets, "probes": probes, "devices": devices,
         "freq_hz": int(220 + pert * 880), "amp": round(max(0.15, pert), 2),
         "prox_cm": round(max(4.0, 45.0 * (1.0 - pert)), 1), "waveform": wave,
         "scenario": "ESP32_REAL", "sim_load": round(pert, 2),

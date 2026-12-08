@@ -12,6 +12,12 @@
     }
   }
 
+  function hashAngle(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return (h % 360) * (Math.PI / 180);
+  }
+
   window.SpectreRenderers["01"] = (ctx, w, h, frame, t) => {
     drawGrid(ctx, w, h);
     const p = frame?.payload || {};
@@ -51,9 +57,11 @@
 
   window.SpectreRenderers["02"] = (ctx, w, h, frame, t) => {
     drawGrid(ctx, w, h);
-    const nets = frame?.payload?.networks || [];
-    const cx = w * 0.32;
-    const cy = h * 0.52;
+    const p = frame?.payload || {};
+    const nets = p.networks || [];
+    const devs = p.devices || [];
+    const cx = w * 0.30;
+    const cy = h * 0.53;
     const r = Math.min(w, h) * 0.31;
 
     [0.33, 0.66, 1].forEach((k) => {
@@ -70,24 +78,56 @@
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    nets.forEach((n, idx) => {
-      const ang = idx * 2.1 + 0.5;
-      const dist = Math.min(0.92, Math.max(0.2, Math.abs(n.rssi) / 100)) * r;
+    // Roteadores (verde / roxo se Evil Twin)
+    nets.forEach((n) => {
+      const ang = hashAngle(n.bssid || n.ssid || "ap");
+      const dist = Math.min(0.92, Math.max(0.15, (Math.abs(n.rssi) - 30) / 65)) * r;
       const px = cx + Math.cos(ang) * dist;
       const py = cy + Math.sin(ang) * dist;
       ctx.beginPath();
-      ctx.arc(px, py, n.evil_twin_flag ? 10 : 7, 0, Math.PI * 2);
-      ctx.fillStyle = n.evil_twin_flag ? "#a855f7" : "#00ff88";
+      ctx.arc(px, py, n.evil_twin_flag ? 9 : 6, 0, Math.PI * 2);
+      ctx.fillStyle = n.evil_twin_flag ? "#ef4444" : "#00ff88";
       ctx.fill();
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px monospace";
+      ctx.fillText(`${n.ssid} (${n.rssi})`, px + 9, py + 4);
+    });
 
-      const rowY = h * 0.3 + idx * 66;
-      ctx.fillStyle = n.evil_twin_flag ? "#a855f7" : "#00ff88";
-      ctx.font = "bold 16px monospace";
-      const tag = n.evil_twin_flag ? " [EVIL TWIN!]" : "";
-      ctx.fillText(`${n.ssid}${tag}`, w * 0.56, rowY);
-      ctx.fillStyle = "#8b95a5";
-      ctx.font = "14px monospace";
-      ctx.fillText(`CH ${n.ch} | ${n.rssi} dBm | ${n.bssid}`, w * 0.56, rowY + 22);
+    // Celulares / Clientes ativos (roxo vibrante)
+    const clients = devs.filter((d) => d.type === "client");
+    clients.forEach((d) => {
+      const ang = hashAngle(d.mac_masked || "cli");
+      const dist = Math.min(0.92, Math.max(0.12, (Math.abs(d.rssi) - 30) / 65)) * r;
+      const px = cx + Math.cos(ang) * dist;
+      const py = cy + Math.sin(ang) * dist;
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#a855f7";
+      ctx.fill();
+      ctx.fillStyle = "#e9d5ff";
+      ctx.font = "bold 11px monospace";
+      ctx.fillText(`${d.mac_masked} (${d.rssi})`, px + 9, py + 4);
+    });
+
+    // Painel lateral de leitura
+    ctx.fillStyle = "#00ff88";
+    ctx.font = "bold 15px monospace";
+    ctx.fillText(`ROTEADORES (${nets.length})`, w * 0.56, h * 0.22);
+    nets.slice(0, 4).forEach((n, i) => {
+      const y = h * 0.26 + i * 36;
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 13px monospace";
+      ctx.fillText(`${n.ssid} | CH ${n.ch} | ${n.rssi} dBm`, w * 0.56, y);
+    });
+
+    ctx.fillStyle = "#a855f7";
+    ctx.font = "bold 15px monospace";
+    ctx.fillText(`CELULARES / CLIENTES 2.4GHz (${clients.length})`, w * 0.56, h * 0.54);
+    clients.slice(0, 6).forEach((d, i) => {
+      const y = h * 0.58 + i * 32;
+      ctx.fillStyle = "#e9d5ff";
+      ctx.font = "13px monospace";
+      ctx.fillText(`${d.mac_masked} | CH ${d.channel} | ${d.rssi} dBm`, w * 0.56, y);
     });
   };
 })();

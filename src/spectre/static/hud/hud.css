@@ -96,3 +96,25 @@ html, body {
 
 .radial-code { font-size: 30px; font-weight: 800; color: var(--green); }
 .radial-label { font-size: 13px; color: var(--text); max-width: 130px; margin-top: 4px; }
+
+/* Fix: permitir rolagem vertical e evitar corte pelo rodape fixo */
+html, body, #app, main, .hud-container {
+  overflow-y: auto !important;
+  height: auto !important;
+  min-height: 100vh;
+}
+body {
+  padding-bottom: 90px !important;
+}
+
+/* Fix global rolagem HUD */
+html, body, #app, #hud, .hud-wrapper, .viewport, main, section {
+  position: static !important;
+  overflow-y: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+body {
+  padding-bottom: 110px !important;
+}
