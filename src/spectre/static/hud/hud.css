@@ -1,0 +1,98 @@
+:root {
+  --bg: #12151b;
+  --panel: rgba(24, 28, 36, 0.86);
+  --gray: #2a303c;
+  --text: #e2e8f0;
+  --muted: #8b95a5;
+  --green: #00ff88;
+  --purple: #a855f7;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+#hud-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+.hud-bar {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-top { top: 16px; }
+.hud-bottom {
+  bottom: 14px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--gray);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hud-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.pill {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--gray);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.accent-green { border-color: var(--green); color: var(--green); }
+.accent-purple { border-color: var(--purple); color: var(--purple); }
+
+.radial-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 15, 20, 0.72);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  z-index: 20;
+}
+
+.radial-overlay.open { opacity: 1; pointer-events: auto; }
+
+.radial-frame { position: relative; width: 420px; height: 420px; }
+#radial-svg { width: 100%; height: 100%; }
+
+.radial-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+}
+
+.radial-code { font-size: 30px; font-weight: 800; color: var(--green); }
+.radial-label { font-size: 13px; color: var(--text); max-width: 130px; margin-top: 4px; }
