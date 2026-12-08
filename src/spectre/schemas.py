@@ -1,80 +1,66 @@
-"""Data schemas and NDJSON serial contract for Spectre HUD."""
-
 from __future__ import annotations
 
 import json
-import math
 from typing import Any, Literal
-
 from pydantic import BaseModel, Field
 
-ModeId = Literal["01", "02", "03", "04", "05"]
-TelemetrySourceType = Literal["simulator", "serial"]
-CommandAction = Literal["set_mode", "set_channel", "toggle_pause", "set_intensity", "reset", "ping"]
+ModeId = Literal["01", "02"]
+SourceId = Literal["serial", "simulator"]
+TelemetrySourceType = SourceId
 
 MODE_LABELS: dict[str, str] = {
-    "01": "Sonar Wallhack (CSI)",
-    "02": "Radar RF / Evil Twin",
-    "03": "Teremin Visual",
-    "04": "Honeypot Lab",
-    "05": "Simulador Offline",
+    "01": "Radar RF / Evil Twin",
+    "02": "Honeypot Lab",
 }
 
 
 class TelemetryFrame(BaseModel):
-    """Single telemetry packet matching the Spec 001/002 NDJSON serial contract."""
-
-    v: Literal[1] = 1
-    ts_ms: int = Field(ge=0)
-    mode: ModeId
-    source: TelemetrySourceType
-    rssi: int = Field(ge=-127, le=0)
+    v: int = 1
+    ts_ms: int = Field(default=0, ge=0)
+    mode: ModeId = "01"
+    channel: int = 0
+    source: SourceId = "simulator"
+    rssi: int = Field(default=-95, ge=-127, le=0)
     payload: dict[str, Any] = Field(default_factory=dict)
 
 
 class HudState(BaseModel):
-    """Shared state synchronized across /hud and /remote via WebSocket."""
-
     active_mode: ModeId = "01"
-    source: TelemetrySourceType = "simulator"
+    mode: ModeId = "01"
+    channel: int = 0
     paused: bool = False
-    intensity: float = Field(default=0.75, ge=0.0, le=1.0)
-    channel: int = Field(default=0, ge=0, le=13)
+    source: SourceId = "simulator"
+    clients: int = 0
+    connected_clients: int = 0
     frame_seq: int = 0
+    last_error: str | None = None
     telemetry: TelemetryFrame | None = None
+    last_frame: TelemetryFrame | None = None
 
 
 class WsCommand(BaseModel):
-    """Command frame sent from /hud or /remote to the backend hub."""
-
-    action: CommandAction
+    action: Literal["set_mode", "set_channel", "toggle_pause", "reset"]
     mode: ModeId | None = None
-    channel: int | None = Field(default=None, ge=0, le=13)
-    intensity: float | None = Field(default=None, ge=0.0, le=1.0)
-
-
-def parse_ndjson_line(raw_line: str) -> TelemetryFrame:
-    """Parse and validate one NDJSON telemetry line from simulator or ESP32 UART."""
-    cleaned = raw_line.strip()
-    if not cleaned:
-        raise ValueError("Empty telemetry line")
-    return TelemetryFrame.model_validate_json(cleaned)
+    channel: int | None = Field(default=None, ge=1, le=13)
 
 
 def _normalize_networks(raw_nets: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ssid_bssids: dict[str, set[str]] = {}
     for item in raw_nets:
-        ssid = str(item.get("ssid", ""))
-        if ssid:
-            ssid_bssids.setdefault(ssid, set()).add(str(item.get("bssid", "")))
+        ssid = str(item.get("ssid", "<hidden>"))
+        bssid = str(item.get("bssid", "00:00:00:00:00:00"))
+        ssid_bssids.setdefault(ssid, set()).add(bssid)
+
     normalized: list[dict[str, Any]] = []
     for item in raw_nets:
-        ssid = str(item.get("ssid", ""))
+        ssid = str(item.get("ssid", "<hidden>"))
+        bssid = str(item.get("bssid", "00:00:00:00:00:00"))
         normalized.append({
-            "ssid": ssid or "<hidden>",
-            "bssid": str(item.get("bssid", "00:00:00:00:00:00")),
+            "ssid": ssid,
+            "bssid": bssid,
             "ch": int(item.get("ch", item.get("channel", 1))),
-            "rssi": int(item.get("rssi", -90)),
+            "rssi": int(item.get("rssi", -95)),
+            "enc": str(item.get("enc", "OPEN")),
             "evil_twin_flag": bool(item.get("evil_twin_flag", len(ssid_bssids.get(ssid, ())) > 1)),
         })
     return normalized
@@ -99,7 +85,10 @@ def parse_serial_telemetry(raw_line: str, fallback_mode: ModeId = "01") -> Telem
     if not isinstance(data, dict):
         raise ValueError("Serial line must be a JSON object")
 
-    mode: ModeId = data.get("mode", fallback_mode)
+    raw_mode = str(data.get("mode", fallback_mode))
+    if raw_mode not in ("01", "02"):
+        raise ValueError(f"Unsupported mode: {raw_mode}")
+    mode: ModeId = raw_mode
     rssi = max(-127, min(0, int(data.get("rssi", -95))))
     noise_floor = int(data.get("noise_floor", -95))
     pert = max(0.0, min(1.0, float(data.get("perturbation", 0.0))))
@@ -108,19 +97,27 @@ def parse_serial_telemetry(raw_line: str, fallback_mode: ModeId = "01") -> Telem
     probes = _normalize_probes(list(data.get("probes", [])))
     devices = list(data.get("devices", []))
 
-    amps = [round(max(0.05, min(1.0, pert * (0.65 + 0.35 * math.sin(i * 0.8 + ch)))), 3) for i in range(8)]
-    wave = [round(math.sin(i * 0.55) * max(0.15, pert), 3) for i in range(16)]
     payload: dict[str, Any] = {
-        "noise_floor": noise_floor, "perturbation": pert, "channel": ch,
-        "csi_amp": amps, "phase_delta": round((rssi + 95) / 30.0, 3),
-        "motion": round(pert, 3), "zone": "MOVIMENTO" if pert > 0.35 else "ESTAVEL",
-        "networks": nets, "probes": probes, "devices": devices,
-        "freq_hz": int(220 + pert * 880), "amp": round(max(0.15, pert), 2),
-        "prox_cm": round(max(4.0, 45.0 * (1.0 - pert)), 1), "waveform": wave,
-        "scenario": "ESP32_REAL", "sim_load": round(pert, 2),
-        "events": [f"CH:{ch} RSSI:{rssi}dBm NF:{noise_floor}dBm", f"NETS:{len(nets)} PROBES:{len(probes)}"],
+        "noise_floor": noise_floor,
+        "perturbation": pert,
+        "channel": ch,
+        "networks": nets,
+        "probes": probes,
+        "devices": devices,
+        "scenario": "ESP32_REAL",
+        "events": [
+            f"CH:{ch} RSSI:{rssi}dBm NF:{noise_floor}dBm",
+            f"NETS:{len(nets)} DEVS:{len(devices)} PROBES:{len(probes)}",
+        ],
     }
     return TelemetryFrame(
-        v=1, ts_ms=max(0, int(data.get("ts_ms", 0))), mode=mode,
-        source="serial", rssi=rssi, payload=payload,
+        v=1,
+        ts_ms=max(0, int(data.get("ts_ms", 0))),
+        mode=mode,
+        source="serial",
+        rssi=rssi,
+        payload=payload,
     )
+
+
+parse_ndjson_line = parse_serial_telemetry
