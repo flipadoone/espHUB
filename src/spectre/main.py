@@ -13,6 +13,8 @@ from pydantic import BaseModel, ValidationError
 from spectre.config import Settings, load_settings
 from spectre.hub import HudHub
 from spectre.schemas import WsCommand
+from spectre.telemetry.base import TelemetrySource
+from spectre.telemetry.serial_source import SerialTelemetrySource
 from spectre.telemetry.simulator import SimulatorTelemetrySource
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -24,12 +26,18 @@ class PinAuthRequest(BaseModel):
     pin: str
 
 
+def _build_telemetry_source(cfg: Settings) -> TelemetrySource:
+    if cfg.telemetry_source == "simulator":
+        return SimulatorTelemetrySource()
+    if cfg.telemetry_source == "serial":
+        return SerialTelemetrySource(port=cfg.serial_port, baudrate=cfg.serial_baud)
+    raise ValueError(f"Unsupported TELEMETRY_SOURCE: {cfg.telemetry_source}")
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build configured FastAPI instance with shared HudHub."""
     cfg = settings or load_settings()
-    if cfg.telemetry_source != "simulator":
-        raise ValueError(f"Unsupported TELEMETRY_SOURCE in Spec 001: {cfg.telemetry_source}")
-    hub = HudHub(settings=cfg, source=SimulatorTelemetrySource())
+    hub = HudHub(settings=cfg, source=_build_telemetry_source(cfg))
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):

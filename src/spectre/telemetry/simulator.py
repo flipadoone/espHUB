@@ -19,6 +19,7 @@ class SimulatorTelemetrySource:
     def __init__(self, interval_s: float = 0.1) -> None:
         self._interval_s = interval_s
         self._mode: ModeId = "01"
+        self._channel: int = 0
         self._intensity: float = 0.75
         self._running = False
         self._step = 0
@@ -31,6 +32,9 @@ class SimulatorTelemetrySource:
 
     def set_mode(self, mode: ModeId) -> None:
         self._mode = mode
+
+    def set_channel(self, channel: int | None) -> None:
+        self._channel = 0 if not channel else max(1, min(13, int(channel)))
 
     def set_intensity(self, intensity: float) -> None:
         self._intensity = max(0.0, min(1.0, intensity))

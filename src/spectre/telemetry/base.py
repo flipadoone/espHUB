@@ -37,6 +37,9 @@ class TelemetrySource(Protocol):
     def set_mode(self, mode: ModeId) -> None:
         """Update active telemetry mode (01..05)."""
 
+    def set_channel(self, channel: int | None) -> None:
+        """Lock Wi-Fi channel (1..13) or 0/None for auto-hop."""
+
     def set_intensity(self, intensity: float) -> None:
         """Adjust gain/sensitivity factor (0.0..1.0)."""
 

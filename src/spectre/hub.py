@@ -80,6 +80,9 @@ class HudHub:
         if cmd.action == "set_mode" and cmd.mode is not None:
             self.state.active_mode = cmd.mode
             self.source.set_mode(cmd.mode)
+        elif cmd.action == "set_channel":
+            self.state.channel = 0 if not cmd.channel else cmd.channel
+            self.source.set_channel(cmd.channel)
         elif cmd.action == "toggle_pause":
             self.state.paused = not self.state.paused
         elif cmd.action == "set_intensity" and cmd.intensity is not None:
@@ -88,8 +91,10 @@ class HudHub:
         elif cmd.action == "reset":
             self.state.paused = False
             self.state.intensity = 0.75
+            self.state.channel = 0
             self.state.frame_seq = 0
             self.source.set_intensity(0.75)
+            self.source.set_channel(0)
         await self._broadcast(self.snapshot_message())
 
     async def _pump_telemetry(self) -> None:
