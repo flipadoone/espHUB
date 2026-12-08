@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import WebSocket
 
 from spectre.config import Settings
-from spectre.schemas import HudState
+from spectre.schemas import HudState, WsCommand
 from spectre.telemetry.base import TelemetrySource
 
 
@@ -57,3 +57,47 @@ class HudHub:
                 stale.append(ws)
         for ws in stale:
             self._clients.discard(ws)
+
+    async def start(self) -> None:
+        """Start telemetry source and background broadcast task."""
+        await self.source.start()
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._pump_telemetry())
+
+    async def stop(self) -> None:
+        """Stop background task and release telemetry source."""
+        if self._task is not None:
+            self._task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._task
+            self._task = None
+        await self.source.stop()
+
+    async def apply_command(self, cmd: WsCommand) -> None:
+        """Mutate shared HUD state from a validated command and broadcast."""
+        if cmd.action == "ping":
+            return
+        if cmd.action == "set_mode" and cmd.mode is not None:
+            self.state.active_mode = cmd.mode
+            self.source.set_mode(cmd.mode)
+        elif cmd.action == "toggle_pause":
+            self.state.paused = not self.state.paused
+        elif cmd.action == "set_intensity" and cmd.intensity is not None:
+            self.state.intensity = cmd.intensity
+            self.source.set_intensity(cmd.intensity)
+        elif cmd.action == "reset":
+            self.state.paused = False
+            self.state.intensity = 0.75
+            self.state.frame_seq = 0
+            self.source.set_intensity(0.75)
+        await self._broadcast(self.snapshot_message())
+
+    async def _pump_telemetry(self) -> None:
+        """Stream frames from TelemetrySource to all connected clients."""
+        async for frame in self.source.frames():
+            if self.state.paused:
+                continue
+            self.state.frame_seq += 1
+            self.state.telemetry = frame
+            await self._broadcast({"type": "telemetry", "seq": self.state.frame_seq,
+                                   "data": frame.model_dump()})
