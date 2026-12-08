@@ -1,0 +1,52 @@
+:root {
+  --bg: #12151b;
+  --card: #1b2029;
+  --border: #2a303c;
+  --text: #e2e8f0;
+  --muted: #8b95a5;
+  --green: #00ff88;
+  --purple: #a855f7;
+}
+
+* { box-sizing: border-box; touch-action: manipulation; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom);
+}
+
+.shell { max-width: 480px; margin: 0 auto; padding: 14px 0 24px; display: flex; flex-direction: column; gap: 14px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; }
+.brand { font-weight: 800; color: var(--green); letter-spacing: 0.05em; }
+.badge { font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
+.badge.ok { border-color: var(--green); color: var(--green); }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.hidden { display: none; }
+.row-between { display: flex; justify-content: space-between; align-items: center; }
+.muted { color: var(--muted); font-size: 13px; margin: 0; }
+.accent { color: var(--green); font-weight: 700; }
+.summary { font-family: ui-monospace, monospace; font-size: 13px; margin-top: 8px; word-break: break-word; }
+.err { color: #f87171; font-size: 13px; margin: 0; min-height: 18px; }
+
+input[type="password"] {
+  min-height: 48px; padding: 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: #12151b; color: var(--text); font-size: 16px;
+}
+
+.modes-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.btn {
+  min-height: 50px; border-radius: 12px; border: 1px solid var(--border);
+  background: #232936; color: var(--text); font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.btn.primary { border-color: var(--green); color: #09140e; background: var(--green); }
+.btn.active { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); color: var(--green); }
+.btn.purple { border-color: var(--purple); color: var(--purple); }
+input[type="range"] { width: 100%; height: 34px; accent-color: var(--green); }

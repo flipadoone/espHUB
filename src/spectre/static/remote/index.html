@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Spectre Remote</title>
+  <link rel="stylesheet" href="./remote.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <span class="brand">SPECTRE // REMOTE</span>
+      <span id="ws-pill" class="badge">OFFLINE</span>
+    </header>
+
+    <section id="pin-card" class="card">
+      <h1>Desbloquear Controle</h1>
+      <p class="muted">Informe o PIN definido no servidor (.env).</p>
+      <form id="pin-form" class="stack">
+        <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN de acesso" required />
+        <button type="submit" class="btn primary">Conectar</button>
+        <p id="pin-error" class="err" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="remote-panel" class="stack hidden">
+      <div class="card">
+        <div class="row-between">
+          <span class="muted">TELEMETRIA AO VIVO</span>
+          <span id="telem-rssi" class="accent">-- dBm</span>
+        </div>
+        <div id="telem-summary" class="summary">Aguardando frames...</div>
+      </div>
+
+      <div class="modes-grid" id="modes-grid"></div>
+
+      <div class="card stack">
+        <label class="row-between" for="intensity-range">
+          <span>Intensidade</span><strong id="intensity-val">75%</strong>
+        </label>
+        <input id="intensity-range" type="range" min="0" max="100" value="75" />
+        <div class="actions">
+          <button id="pause-btn" type="button" class="btn">Pausar</button>
+          <button id="reset-btn" type="button" class="btn purple">Reset</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="./remote.js"></script>
+</body>
+</html>
