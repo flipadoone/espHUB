@@ -1,83 +1,69 @@
-"""Deterministic/synthetic telemetry simulator for Spectre HUD Spec 001."""
-
 from __future__ import annotations
 
 import asyncio
 import math
 import time
-from collections.abc import AsyncIterator
-from typing import Any
+from typing import AsyncIterator
 
-from spectre.schemas import ModeId, TelemetryFrame, TelemetrySourceType
+from spectre.schemas import ModeId, TelemetryFrame
+from spectre.telemetry.base import TelemetrySource
 
 
-class SimulatorTelemetrySource:
-    """Emits TelemetryFrame packets at ~10 Hz using the Spec 001/002 contract."""
+class SimulatorTelemetrySource(TelemetrySource):
+    """Generates deterministic 2.4 GHz RF and Honeypot telemetry frames when ESP32 is offline."""
 
-    source_name: TelemetrySourceType = "simulator"
-
-    def __init__(self, interval_s: float = 0.1) -> None:
-        self._interval_s = interval_s
+    def __init__(self, tick_hz: float = 12.0) -> None:
+        self._interval = 1.0 / max(1.0, tick_hz)
         self._mode: ModeId = "01"
-        self._channel: int = 0
-        self._intensity: float = 0.75
-        self._running = False
         self._step = 0
+        self._start = time.monotonic()
 
-    async def start(self) -> None:
-        self._running = True
-
-    async def stop(self) -> None:
-        self._running = False
+    @property
+    def source_name(self) -> str:
+        return "simulator"
 
     def set_mode(self, mode: ModeId) -> None:
-        self._mode = mode
+        self._mode = mode if mode in ("01", "02") else "01"
 
-    def set_channel(self, channel: int | None) -> None:
-        self._channel = 0 if not channel else max(1, min(13, int(channel)))
-
-    def set_intensity(self, intensity: float) -> None:
-        self._intensity = max(0.0, min(1.0, intensity))
+    def reset(self) -> None:
+        self._step = 0
+        self._start = time.monotonic()
 
     def build_frame(self) -> TelemetryFrame:
-        """Build a single TelemetryFrame for the current active mode."""
-        t = self._step * 0.25
-        gain = 0.3 + 0.7 * self._intensity
-        rssi = max(-95, min(-28, int(-58 + 16 * math.sin(t) * gain)))
-        payload = self._payload_for_mode(t, gain)
         self._step += 1
-        return TelemetryFrame(
-            v=1, ts_ms=int(time.time() * 1000), mode=self._mode,
-            source=self.source_name, rssi=rssi, payload=payload,
-        )
+        t = self._step * 0.25
+        ts_ms = int((time.monotonic() - self._start) * 1000)
+        rssi = int(-58 + math.sin(t) * 14)
+        payload = self._build_payload(t, rssi)
+        return TelemetryFrame(v=1, ts_ms=ts_ms, mode=self._mode, source="simulator", rssi=rssi, payload=payload)
 
-    def _payload_for_mode(self, t: float, gain: float) -> dict[str, Any]:
+    def _build_payload(self, t: float, rssi: int) -> dict:
         if self._mode == "01":
-            amps = [round(abs(math.sin(t + i * 0.45)) * gain, 3) for i in range(8)]
-            motion = round(min(1.0, (sum(amps) / len(amps)) * 1.35), 3)
-            return {"csi_amp": amps, "phase_delta": round(math.cos(t) * 1.4, 3),
-                    "motion": motion, "zone": "CORRIDOR_A" if motion > 0.45 else "IDLE"}
-        if self._mode == "02":
-            return {"networks": [
-                {"ssid": "Spectre_Lab_5G", "bssid": "02:11:22:**:**:01", "ch": 6, "rssi": -46, "evil_twin_flag": False},
-                {"ssid": "Free_Hotspot_AP", "bssid": "DE:AD:BE:**:**:99", "ch": 11, "rssi": int(-54 + 6 * math.sin(t)), "evil_twin_flag": True},
-                {"ssid": "iPhone_Uplink", "bssid": "4A:88:10:**:**:3C", "ch": 1, "rssi": -41, "evil_twin_flag": False},
-            ]}
-        if self._mode == "03":
-            prox = round(max(4.0, 42.0 - 30.0 * abs(math.sin(t * 0.8)) * gain), 1)
-            freq = int(220 + (45.0 - prox) * 18)
-            wave = [round(math.sin(t * 2 + i * 0.5) * gain, 3) for i in range(16)]
-            return {"freq_hz": freq, "amp": round(gain, 2), "prox_cm": prox, "waveform": wave}
-        if self._mode == "04":
-            return {"probes": [
-                {"client_mac_masked": "AA:BB:CC:**:**:1F", "ssid_target": "Corp_Guest", "hits": 3 + (self._step % 7)},
-                {"client_mac_masked": "7C:10:9A:**:**:84", "ssid_target": "Airport_Free", "hits": 1 + (self._step % 5)},
-            ]}
-        return {"scenario": "SANDBOX_OFFLINE", "noise_floor": -91,
-                "sim_load": round(0.35 + 0.4 * abs(math.sin(t)), 2),
-                "events": [f"SIM_TICK_{self._step:04d}", "UART0_STANDBY"]}
+            twin = (self._step // 25) % 2 == 1
+            nets = [
+                {"ssid": "Spectre_Lab_2G", "bssid": "AA:11:22:33:44:01", "ch": 6, "rssi": -49, "enc": "WPA2", "evil_twin_flag": False},
+                {"ssid": "Vizinho_Fibra", "bssid": "BB:22:33:44:55:02", "ch": 1, "rssi": -71, "enc": "WPA2", "evil_twin_flag": False},
+                {"ssid": "Cafe_Livre", "bssid": "CC:33:44:55:66:03", "ch": 11, "rssi": -66, "enc": "OPEN", "evil_twin_flag": twin},
+            ]
+            if twin:
+                nets.append(
+                    {"ssid": "Cafe_Livre", "bssid": "DE:AD:BE:EF:00:99", "ch": 11, "rssi": -43, "enc": "OPEN", "evil_twin_flag": True}
+                )
+            devices = [
+                {"mac_masked": "A4:83:E7:**:**:19", "rssi": int(-52 + math.sin(t) * 4), "channel": 6, "type": "client"},
+                {"mac_masked": "3C:22:FB:**:**:8A", "rssi": int(-68 + math.cos(t) * 5), "channel": 1, "type": "client"},
+            ]
+            return {"networks": nets, "devices": devices}
+
+        return {
+            "probes": [
+                {"client_mac_masked": "A4:83:E7:**:**:19", "ssid_target": "Casa_5G_Backup", "hits": 4 + (self._step // 10)},
+                {"client_mac_masked": "3C:22:FB:**:**:8A", "ssid_target": "SENAC_WIFI", "hits": 2 + (self._step // 15)},
+                {"client_mac_masked": "98:FA:9B:**:**:4C", "ssid_target": "<wildcard>", "hits": 9 + (self._step // 6)},
+            ]
+        }
 
     async def frames(self) -> AsyncIterator[TelemetryFrame]:
-        while self._running:
+        while True:
             yield self.build_frame()
-            await asyncio.sleep(self._interval_s)
+            await asyncio.sleep(self._interval)

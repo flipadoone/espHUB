@@ -17,7 +17,7 @@ def test_http_routes_return_expected_pages() -> None:
         hud = client.get("/hud/")
         assert hud.status_code == 200
         assert "Spectre HUD" in hud.text
-        assert "radial-svg" in hud.text
+        assert "hud-canvas" in hud.text
 
         remote = client.get("/remote/")
         assert remote.status_code == 200

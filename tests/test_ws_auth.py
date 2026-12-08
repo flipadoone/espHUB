@@ -40,15 +40,15 @@ def test_ws_remote_accepts_valid_pin_and_switches_mode() -> None:
             assert initial["type"] == "state"
             assert initial["data"]["active_mode"] == "01"
 
-            ws.send_json({"action": "set_mode", "mode": "03"})
+            ws.send_json({"action": "set_mode", "mode": "02"})
             while True:
                 msg = ws.receive_json()
-                if msg["type"] == "state" and msg["data"]["active_mode"] == "03":
+                if msg["type"] == "state" and msg["data"]["active_mode"] == "02":
                     break
-            assert msg["data"]["active_mode"] == "03"
+            assert msg["data"]["active_mode"] == "02"
 
             while True:
                 frame = ws.receive_json()
-                if frame["type"] == "telemetry" and frame["data"]["mode"] == "03":
+                if frame["type"] == "telemetry" and frame["data"]["mode"] == "02":
                     break
             assert frame["data"]["source"] == "simulator"

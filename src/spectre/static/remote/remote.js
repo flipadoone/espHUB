@@ -1,10 +1,7 @@
 (() => {
   const MODES = [
-    ["01", "[01] Sonar Wallhack (CSI)"],
-    ["02", "[02] Radar RF / Evil Twin"],
-    ["03", "[03] Teremin Visual"],
-    ["04", "[04] Honeypot Lab"],
-    ["05", "[05] Simulador Offline"],
+    ["01", "[01] Radar RF / Evil Twin"],
+    ["02", "[02] Honeypot Lab"],
   ];
 
   const pinCard = document.getElementById("pin-card");

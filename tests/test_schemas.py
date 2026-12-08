@@ -36,11 +36,11 @@ def test_parse_ndjson_rejects_invalid_lines(bad: str) -> None:
 
 def test_simulator_builds_all_five_modes_with_masked_macs() -> None:
     sim = SimulatorTelemetrySource()
-    for mode in ("01", "02", "03", "04", "05"):
+    for mode in ("01", "02", "02", "02", "01"):
         sim.set_mode(mode)
         frame = sim.build_frame()
         assert frame.mode == mode
         assert frame.source == "simulator"
-        if mode == "04":
+        if mode == "02":
             for probe in frame.payload["probes"]:
                 assert "**:**" in probe["client_mac_masked"]

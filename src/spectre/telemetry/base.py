@@ -35,7 +35,7 @@ class TelemetrySource(Protocol):
         """Release resources cleanly."""
 
     def set_mode(self, mode: ModeId) -> None:
-        """Update active telemetry mode (01..05)."""
+        """Update active telemetry mode (01..02)."""
 
     def set_channel(self, channel: int | None) -> None:
         """Lock Wi-Fi channel (1..13) or 0/None for auto-hop."""

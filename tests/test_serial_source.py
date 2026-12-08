@@ -80,7 +80,7 @@ def test_create_app_uses_serial_source_and_forwards_commands() -> None:
     app = create_app(Settings(spectre_pin="1234", telemetry_source="serial"))
     hub = app.state.hub
     assert isinstance(hub.source, SerialTelemetrySource)
-    asyncio.run(hub.apply_command(WsCommand(action="set_mode", mode="04")))
+    asyncio.run(hub.apply_command(WsCommand(action="set_mode", mode="02")))
     asyncio.run(hub.apply_command(WsCommand(action="set_channel", channel=11)))
-    assert hub.state.active_mode == "04"
+    assert hub.state.active_mode == "02"
     assert hub.state.channel == 11

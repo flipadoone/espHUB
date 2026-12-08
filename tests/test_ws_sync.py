@@ -21,11 +21,11 @@ def test_hud_and_remote_synchronize_mode_and_pause() -> None:
                 assert hud_ws.receive_json()["type"] == "state"
                 assert remote_ws.receive_json()["type"] == "state"
 
-                remote_ws.send_json({"action": "set_mode", "mode": "04"})
-                hud_state = _wait_for_mode(hud_ws, "04")
-                remote_state = _wait_for_mode(remote_ws, "04")
-                assert hud_state["data"]["active_mode"] == "04"
-                assert remote_state["data"]["active_mode"] == "04"
+                remote_ws.send_json({"action": "set_mode", "mode": "02"})
+                hud_state = _wait_for_mode(hud_ws, "02")
+                remote_state = _wait_for_mode(remote_ws, "02")
+                assert hud_state["data"]["active_mode"] == "02"
+                assert remote_state["data"]["active_mode"] == "02"
 
-                hud_ws.send_json({"action": "set_mode", "mode": "05"})
-                assert _wait_for_mode(remote_ws, "05")["data"]["active_mode"] == "05"
+                hud_ws.send_json({"action": "set_mode", "mode": "01"})
+                assert _wait_for_mode(remote_ws, "01")["data"]["active_mode"] == "01"
