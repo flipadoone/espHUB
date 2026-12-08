@@ -94,6 +94,15 @@ void emitTelemetryLine(uint32_t now_ms) {
     snprintf(tail, sizeof(tail), "\",\"hits\":%lu}", static_cast<unsigned long>(snap.probes[i].hits));
     line += tail;
   }
+  line += "],\"devices\":[";
+  for (size_t i = 0; i < snap.device_count; ++i) {
+    if (i > 0) line += ',';
+    char dev[128];
+    snprintf(dev, sizeof(dev), "{\"mac_masked\":\"%s\",\"rssi\":%ld,\"channel\":%u,\"type\":\"%s\"}",
+             snap.devices[i].mac_masked, static_cast<long>(snap.devices[i].rssi),
+             snap.devices[i].channel, snap.devices[i].type);
+    line += dev;
+  }
   line += "]}";
   Serial.println(line);
 }

@@ -8,6 +8,7 @@ constexpr uint8_t LED_PIN = 2;
 constexpr uint32_t SERIAL_BAUD = 115200;
 constexpr size_t MAX_NETWORKS = 8;
 constexpr size_t MAX_PROBES = 8;
+constexpr size_t MAX_DEVICES = 12;
 
 struct WifiNetworkEntry {
   char ssid[33];
@@ -22,6 +23,13 @@ struct ProbeEntry {
   uint32_t hits;
 };
 
+struct DeviceEntry {
+  char mac_masked[18];
+  int32_t rssi;
+  uint8_t channel;
+  char type[8];
+};
+
 struct TelemetrySnapshot {
   int32_t rssi;
   int32_t noise_floor;
@@ -32,6 +40,8 @@ struct TelemetrySnapshot {
   WifiNetworkEntry networks[MAX_NETWORKS];
   size_t probe_count;
   ProbeEntry probes[MAX_PROBES];
+  size_t device_count;
+  DeviceEntry devices[MAX_DEVICES];
 };
 
 void maskMac(const uint8_t mac[6], char *out, size_t out_len);
