@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spectre HUD — HY300</title>
+  <link rel="stylesheet" href="./hud.css" />
+</head>
+<body>
+  <canvas id="hud-canvas"></canvas>
+
+  <header class="hud-bar hud-top">
+    <div class="pill accent-green">SPECTRE HUD // <span id="mode-badge">[01] SONAR WALLHACK (CSI)</span></div>
+    <div class="hud-stats">
+      <span class="pill" id="source-badge">SRC: SIMULATOR</span>
+      <span class="pill accent-purple" id="rssi-badge">RSSI: -- dBm</span>
+      <span class="pill" id="seq-badge">SEQ: 0</span>
+      <span class="pill" id="gamepad-badge">PS4: STANDBY</span>
+    </div>
+  </header>
+
+  <section id="radial-overlay" class="radial-overlay" aria-hidden="true">
+    <div class="radial-frame">
+      <svg id="radial-svg" viewBox="-220 -220 440 440" role="menu"></svg>
+      <div class="radial-center">
+        <span id="radial-code" class="radial-code">01</span>
+        <span id="radial-label" class="radial-label">Sonar Wallhack</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="hud-bar hud-bottom">
+    <span id="status-line">WS: CONECTANDO...</span>
+    <span class="hint">[TAB / L1] Menu Radial &nbsp;|&nbsp; [1-5 / Analogico + X] Modo &nbsp;|&nbsp; [P] Pausa</span>
+  </footer>
+
+  <script src="./radial.js"></script>
+  <script src="./input.js"></script>
+  <script src="./modes_rf.js"></script>
+  <script src="./modes_lab.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
